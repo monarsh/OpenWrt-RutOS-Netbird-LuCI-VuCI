@@ -42,10 +42,11 @@ Then open LuCI > Services > NetBird.
 | All RUTM models | 7.27 | `netbird-*-rutos-7.27-rutm.tar.gz` |
 | All RUTM models | 7.19 | `netbird-*-rutos-7.19-rutm.tar.gz` |
 | All RUTX models | 7.27 | `netbird-*-rutos-7.27-rutx.tar.gz` |
+| All RUTX models | 7.26 | `netbird-*-rutos-7.26-rutx.tar.gz` |
 | All RUTX models | 7.23 | `netbird-*-rutos-7.23-rutx.tar.gz` |
 
 They are tested with the RutOS files in virtual machines (RUTM 7.19 and 7.27.1,
-RUTX 7.23.7 and 7.27.2), not on real routers. Do not use them on other series.
+RUTX 7.23.7, 7.26.1 and 7.27.2), not on real routers. Do not use them on other series.
 RutOS 7.19 has no IPv6 NAT, so NetBird uses IPv4 only there.
 
 1. Copy the bundle to `/tmp` on the router. Connect with SSH as `root`.
@@ -66,7 +67,7 @@ Teltonika signature. A firmware upgrade removes them: install them again after i
 The script puts packages in `dist/` and archives in `bundles/`.
 It needs Go 1.26 or later on the build host.
 
-`rutos/build.sh 7.27/rutm`, `7.27/rutx`, `7.23/rutx` or
+`rutos/build.sh 7.27/rutm`, `7.27/rutx`, `7.26/rutx`, `7.23/rutx` or
 `7.19/rutm` builds one RutOS bundle. It also needs Node.js 20 or later.
 
 ## Versions
