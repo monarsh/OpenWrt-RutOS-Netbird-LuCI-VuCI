@@ -1,0 +1,61 @@
+#!/bin/sh
+# netbird-run PROGRAM ARGS: removes old NetBird iptables rules, then starts the
+# program. procd uses this for each start, also after a crash.
+#
+# NetBird saves the list of its rules only at the end of a start. If something
+# kills it before that, or while it stops, some rules stay. NetBird 0.86.0 then
+# cannot delete its chains ("Chain already exists"), and no later start works.
+
+i=0
+while pgrep -f "^$1 service run" >/dev/null && [ $i -lt 30 ]; do
+	sleep 1
+	i=$((i + 1))
+done
+
+IF=$(uci -q get netbird.main.interface_name)
+IF=${IF:-wt0}
+set -f
+
+clean() {
+	local ipt=$1 save table a chain rule
+	command -v "$ipt-save" >/dev/null || return
+	save=$("$ipt-save" 2>/dev/null)
+	# Without a NetBird chain, there is nothing to repair.
+	case $save in *:NETBIRD-*) ;; *) return ;; esac
+	echo "Removing old NetBird rules ($ipt)"
+
+	# First the rules in other chains, then the chains.
+	echo "$save" | while read -r a chain rule; do
+		case $a in
+		\**) table=${a#\*}; continue ;;
+		-A) ;;
+		*) continue ;;
+		esac
+		case $chain in NETBIRD-*) continue ;; esac
+		case $table/$chain/$rule in
+		*"-j NETBIRD-"* | \
+		filter/INPUT/"-i $IF -j DROP" | \
+		filter/FORWARD/"-i $IF -j DROP" | \
+		filter/INPUT/"-i $IF -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT" | \
+		mangle/FORWARD/"-i $IF -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT" | \
+		mangle/FORWARD/"-i $IF "*"--mark 0x10000"??" -j DROP" | \
+		mangle/P*ROUTING/"-"[io]" $IF "*"-j CONNMARK --set-xmark 0x10000"??/*)
+			# shellcheck disable=SC2086
+			"$ipt" -w -t "$table" -D "$chain" $rule
+			;;
+		esac
+	done
+	for a in F X; do
+		echo "$save" | while read -r chain _; do
+			case $chain in
+			\**) table=${chain#\*} ;;
+			:NETBIRD-*) "$ipt" -w -t "$table" -$a "${chain#:}" ;;
+			esac
+		done
+	done
+}
+
+clean iptables
+clean ip6tables
+
+exec "$@"

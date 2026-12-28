@@ -27,7 +27,7 @@ start_service() {
 	chmod 700 /etc/netbird
 
 	procd_open_instance daemon
-	procd_set_param command "$PROG" service run --log-file console
+	procd_set_param command "$LIBEXEC/netbird-run" "$PROG" service run --log-file console
 	procd_set_param env NB_STATE_DIR="/etc/netbird"
 	# The default HOME is /, which is read-only on RutOS.
 	procd_append_param env HOME="/etc/netbird"

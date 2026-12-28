@@ -2,7 +2,7 @@ include $(TOPDIR)/rules.mk
 
 PKG_NAME:=netbird
 PKG_VERSION:=0.86.0
-PKG_RELEASE:=1
+PKG_RELEASE:=2
 
 PKG_SOURCE:=$(PKG_NAME)-$(PKG_VERSION).tar.gz
 PKG_SOURCE_URL:=https://codeload.github.com/netbirdio/netbird/tar.gz/v$(PKG_VERSION)?
@@ -56,8 +56,9 @@ define Build/Compile
 endef
 
 define Package/netbird/install
-	$(INSTALL_DIR) $(1)/usr/bin $(1)/etc/init.d
+	$(INSTALL_DIR) $(1)/usr/bin $(1)/usr/libexec $(1)/etc/init.d
 	$(INSTALL_BIN) $(PKG_BUILD_DIR)/netbird.bin $(1)/usr/bin/netbird
+	$(INSTALL_BIN) ./files/netbird-run $(1)/usr/libexec/netbird-run
 	$(INSTALL_BIN) ./files/netbird.init $(1)/etc/init.d/netbird
 endef
 

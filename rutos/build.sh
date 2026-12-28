@@ -31,7 +31,7 @@ case $TARGET in
 esac
 RUTOS=${TARGET%/*}
 SERIES=${TARGET#*/}
-RELEASE=1
+RELEASE=2
 
 mk() { sed -n "s/^$1:=//p" "$TOP/net/netbird/Makefile"; }
 VERSION=$(mk PKG_VERSION)
@@ -94,6 +94,7 @@ EOF
 cp -r "$HERE/netbird" "$BUILD/root/netbird"
 [ ! -d "$HERE/$RUTOS/netbird" ] || cp -r "$HERE/$RUTOS/netbird/." "$BUILD/root/netbird/"
 mkdir -p "$BUILD/root/netbird/usr/bin"
+install -m 755 "$TOP/net/netbird/files/netbird-run" "$BUILD/root/netbird/usr/libexec/netbird-run"
 (cd "$SRC" && env CGO_ENABLED=0 GOOS=linux "${GOENV[@]}" "$GO" build -trimpath \
 	-ldflags "-s -w -X github.com/netbirdio/netbird/version.version=$VERSION" \
 	-o "$BUILD/root/netbird/usr/bin/netbird" ./client)

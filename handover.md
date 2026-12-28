@@ -10,7 +10,7 @@
 - `v1.0.0` was never published. `v1.1.0` includes it.
 - The repository is now `monarsh/OpenWrt-RutOS-Netbird-LuCI-VuCI`. In the session
   that did this work, only the old name `monarsh/netbird-openwrt` had access.
-- NetBird 0.86.0, package release 1, since 2026-12-28 (`v1.0.0` has 0.85.2, release 3).
+- NetBird 0.86.0, package release 2, since 2026-12-28 (`v1.0.0` has 0.85.2, release 3).
   `luci-app-netbird` 1.0.0-1.
 - 12 package sets: OpenWrt 19.07.5, 21.02.7, 23.05.6, 25.12.7 for
   `aarch64_generic`, `aarch64_cortex-a53`, `x86_64`.
@@ -47,7 +47,7 @@ The workflow builds all sets, creates the tag and publishes the release.
 ## Files
 
 - `.github/workflows/release.yml`: build and release on GitHub-hosted runners.
-- `net/netbird/`: package, init script, patch.
+- `net/netbird/`: package, init script, patch, `netbird-run` (also in the RutOS packages).
 - `luci-app-netbird/`: LuCI page and its backend `/usr/libexec/netbird-luci`.
 - `deploy.sh`: installs the bundles on routers from the computer of the owner (SSH).
 - `build.sh`: downloads the official SDKs and builds the packages.
@@ -63,7 +63,11 @@ The workflow builds all sets, creates the tag and publishes the release.
 2. Fix: the upgrade steps for a small OpenWrt 25.12 router wait for the end of NetBird. Before,
    the space was not free in time, and the upgrade could fail without a NetBird program.
 
-NetBird and the packages are the same as in `v1.1.0-beta.1`.
+3. Fix: if something killed NetBird during a start or stop, its iptables rules stayed and
+   NetBird could not start again before a reboot (`Chain already exists`). The new
+   `netbird-run` removes only the old NetBird rules before each start.
+
+NetBird is still 0.86.0. The package release is 2.
 
 ## Changes in v1.1.0-beta.1
 
@@ -144,6 +148,8 @@ These changes are in `v1.0.0`.
   - Use `ping -I wt0` in these virtual machines. A plain ping also reaches the test peer
     without NetBird, through the QEMU network. RUTX 7.23.7 and 7.26.1 (boot, firewall restart) and
     RUTM 7.19, 7.26.1 and 7.27.2 (boot, firewall restart) pass with this check.
+  - `netbird-run`: NetBird was killed at 8 moments of a start or stop on all four OpenWrt
+    releases and on RutOS. It connected again each time. Other rules for `wt0` stay.
   - NetBird traffic comes back 12 to 34 seconds after a firewall restart.
   - NetBird iptables tests pass. Three IPv6 tests cannot run: they need `veth`.
   - Not tested: real routers, a mobile connection, mwan3 with more than one WAN, exit node,

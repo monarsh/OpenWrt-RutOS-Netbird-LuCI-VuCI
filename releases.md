@@ -2,7 +2,7 @@
 
 ## v1.1.0
 
-First published production release. NetBird 0.86.0 (package release 1) and `luci-app-netbird` 1.0.0-1.
+First published production release. NetBird 0.86.0 (package release 2) and `luci-app-netbird` 1.0.0-1.
 It concludes `v1.1.0-beta.1` and `v1.1.0-beta.2`, and includes all changes of `v1.0.0`, which was not published.
 
 **Packages**
@@ -27,6 +27,7 @@ It concludes `v1.1.0-beta.1` and `v1.1.0-beta.2`, and includes all changes of `v
 - NetBird uses nftables on OpenWrt 23.05 and 25.12. Before, 25.12 with mwan3 showed
   `Extension MASQUERADE revision 0 not supported`.
 - NetBird gets 30 seconds to stop. Before, firewall rules could stay after a stop on a slow router.
+- NetBird starts again after a crash or a kill. Before, old firewall rules could stop it until a reboot.
 - RutOS 7.26 and 7.27 accept an upgrade of the packages.
 
 **Known limits**

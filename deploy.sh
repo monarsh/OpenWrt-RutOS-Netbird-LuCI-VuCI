@@ -130,11 +130,13 @@ for f in /usr/bin/netbird /usr/local/usr/bin/netbird; do
 	[ -f $f ] && echo "program=$(($(wc -c < $f) / 1024))"
 done
 grep -qE " (ubifs|jffs2) rw" /proc/mounts && echo "compressed=1"
+dev=$(uci -q get netbird.main.interface_name || echo wt0)
 if [ -n "${SSH_CONNECTION:-}" ]; then
-	dev=$(uci -q get netbird.main.interface_name || echo wt0)
 	ip route get "${SSH_CONNECTION%% *}" 2>/dev/null | grep -q " dev $dev " && echo "tunnel=1"
 fi
-netbird status 2>/dev/null | grep -q "^Management: Connected" && echo "connected=1"
+# NetBird can be connected to the server and have no interface after an error.
+netbird status 2>/dev/null | grep -q "^Management: Connected" &&
+	ip addr show dev "$dev" 2>/dev/null | grep -q "inet " && echo "connected=1"
 echo "end=1"
 '
 
