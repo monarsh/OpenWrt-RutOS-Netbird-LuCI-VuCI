@@ -32,10 +32,12 @@ esac
 RUTOS=${TARGET%/*}
 SERIES=${TARGET#*/}
 RELEASE=1
-UI_VERSION=1.0.0
 
 mk() { sed -n "s/^$1:=//p" "$TOP/net/netbird/Makefile"; }
 VERSION=$(mk PKG_VERSION)
+# RutOS opkg installs nothing if one package has the installed version. So the
+# version of the web page packages follows the NetBird version.
+UI_VERSION=1.$VERSION
 
 BUILD=$(mktemp -d)
 trap 'chmod -R u+w "${BUILD:?}"; rm -rf "${BUILD:?}"' EXIT

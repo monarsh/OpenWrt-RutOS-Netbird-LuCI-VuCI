@@ -11,7 +11,8 @@
   `0556744a370b4e9e97279393a2f09fde94efee4d`. The newest commit is for `v1.1.0-beta.1`.
 - The repository is now `monarsh/OpenWrt-RutOS-Netbird-LuCI-VuCI`. In the session
   that did this work, only the old name `monarsh/netbird-openwrt` had access.
-- NetBird 0.85.2, package release 3. `luci-app-netbird` 1.0.0-1.
+- NetBird 0.86.0, package release 1, since 2026-12-28 (`v1.0.0` has 0.85.2, release 3).
+  `luci-app-netbird` 1.0.0-1.
 - 12 package sets: OpenWrt 19.07.5, 21.02.7, 23.05.6, 25.12.7 for
   `aarch64_generic`, `aarch64_cortex-a53`, `x86_64`.
 
@@ -55,12 +56,20 @@ The workflow builds all sets, creates the tag and publishes the release.
 1. New: packages for the Teltonika RUTM (RutOS 7.27, 7.26 and 7.19) and RUTX (RutOS 7.27, 7.26 and 7.23)
    series, with a page in Services > VPN > NetBird.
 2. The release workflow builds the RutOS bundles and accepts an optional commit ID.
+3. NetBird 0.86.0 in all 18 bundles (12 OpenWrt, 6 RutOS). Before, it was 0.85.2.
+   NetBird now writes its routing table name to `/etc/iproute2/rt_tables.d/netbird.conf`.
+4. Fix: the version of the RutOS web page packages follows the NetBird version (1.0.86.0).
+   Before, RutOS 7.26 and 7.27 refused an upgrade, because the page had the same version.
+5. Fix: `procd` gives NetBird 30 seconds to stop (OpenWrt and RutOS). Before, it killed
+   NetBird after 5 seconds. On a slow CPU, firewall rules could stay after a stop.
 
 Limits:
 
 - Tested in virtual machines with the RutOS files (RUTM 7.19, 7.26.1, 7.27.1 and 7.27.2, RUTX 7.23.7, 7.26.1 and 7.27.2), not on real routers.
 - The packages have no Teltonika signature. Install them with SSH.
 - A RutOS firmware upgrade removes the packages. Install them again after it.
+- On OpenWrt 25.12, an upgrade needs space for the old and the new NetBird (about 45 MB
+  more). If the space is too small, stop NetBird and delete `/usr/bin/netbird` first.
 
 ## Changes in v1.0.0-beta.1
 
@@ -127,6 +136,14 @@ These changes are in `v1.0.0`.
     routes to the LAN, installation from the web page.
 
 - x86_64 virtual machines, all four OpenWrt releases: install and LuCI buttons pass.
+  With 0.86.0: upgrade from 0.85.2, login with a setup key, and traffic in both directions
+  to a peer (`ping -I wt0`, 8 MB download) pass on all four.
+- RutOS with 0.86.0: upgrade from 0.85.2, traffic (`ping -I wt0`, 8 MB download), firewall
+  restart and uninstall pass on RUTM 7.19, 7.26.1, 7.27.2 and RUTX 7.23.7, 7.26.1, 7.27.2.
+- 0.86.0 has the same firewall code as 0.85.2 (`client/firewall` has no difference), so
+  the firewall tests were not repeated.
+- Do not build two sets of one OpenWrt release at the same time in one `WORK` folder. The
+  SDKs share `src/`, and one build can delete the `.hash` file of the other.
 - NetBird privileged firewall tests pass on all four. Not run: performance tests,
   and tests that need network namespaces or `veth`, which these kernels lack.
 - 25.12 with mwan3 dependencies: the MASQUERADE error occurs without the patch
@@ -142,7 +159,6 @@ These changes are in `v1.0.0`.
 
 - The owner must confirm fix 3 on the NanoPi R5S-LTS. Fix 2 works there: login passes.
 - The release workflow has not run yet.
-- No test of a full connection to peers on OpenWrt. It passes on RutOS.
 - The owner must test `v1.1.0-beta.1` on a real RUTM and a real RUTX.
 - Exit node with mwan3 is not tested. mwan3 can change the mark, which can cause
   a routing loop.

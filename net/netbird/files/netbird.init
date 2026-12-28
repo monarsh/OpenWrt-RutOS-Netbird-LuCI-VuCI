@@ -19,5 +19,18 @@ start_service() {
 	command -v fw4 >/dev/null && procd_append_param env NB_PREFER_NFTABLES="true"
 
 	procd_set_param pidfile /var/run/netbird.pid
+	# On a slow CPU, NetBird needs more than 5 seconds (the default) to remove
+	# its rules. After this time, procd kills it and the rules can stay.
+	procd_set_param term_timeout 30
 	procd_close_instance
+}
+
+# procd does not wait for the end of the daemon. A new daemon must not start
+# before the old one removed its interface and its firewall rules.
+service_stopped() {
+	local i=0
+	while pgrep -f "^/usr/bin/netbird service run" >/dev/null && [ $i -lt 30 ]; do
+		sleep 1
+		i=$((i + 1))
+	done
 }

@@ -42,6 +42,9 @@ start_service() {
 	procd_append_param env GOGC="50"
 	procd_append_param env GOMEMLIMIT="64MiB"
 	procd_set_param respawn
+	# On a slow CPU, NetBird needs about 8 seconds to remove its rules. After
+	# 5 seconds (the default), procd kills it and the rules stay.
+	procd_set_param term_timeout 30
 	procd_set_param stdout 1
 	procd_set_param stderr 1
 	procd_close_instance
@@ -60,7 +63,7 @@ start_service() {
 # before the old one removed its interface and its firewall rules.
 service_stopped() {
 	local i=0
-	while pgrep -f "^$PROG service run" >/dev/null && [ $i -lt 20 ]; do
+	while pgrep -f "^$PROG service run" >/dev/null && [ $i -lt 30 ]; do
 		sleep 1
 		i=$((i + 1))
 	done

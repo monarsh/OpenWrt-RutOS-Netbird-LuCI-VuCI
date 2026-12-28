@@ -35,6 +35,15 @@ OpenWrt 25.12:
 
 Then open LuCI > Services > NetBird.
 
+To upgrade, run the same install commands with the new bundle. The settings stay.
+
+An upgrade needs free space for the old and the new NetBird. If the router shows
+`No space left on device`, run these commands first. Use a LAN connection, because
+this stops NetBird. Do not remove the package: that also removes the kernel modules.
+
+    /etc/init.d/netbird stop
+    rm /usr/bin/netbird
+
 ## Teltonika RUTM and RUTX series (RutOS)
 
 | Series | RutOS | Bundle |
@@ -58,6 +67,9 @@ RutOS 7.19 has no IPv6 NAT, so NetBird uses IPv4 only there.
 
 3. Open the web page > Services > VPN > NetBird. Set Enable and click Save & Apply.
 4. Open the login address on the page, or enter a setup key.
+
+To upgrade, delete old bundles and `.ipk` files from `/tmp`. Then do steps 1 and 2 with the
+new bundle. The settings stay.
 
 NetBird uses about 48 MB of storage and 55 MB of memory. The packages have no
 Teltonika signature. A firmware upgrade removes them: install them again after it.
