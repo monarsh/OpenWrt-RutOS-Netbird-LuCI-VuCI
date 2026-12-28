@@ -3,12 +3,11 @@
 ## Current state
 
 - Version: `v1.0.0` (production), prepared on 2026-12-24. The owner asked for it.
-  It is published only after the owner runs the release workflow. Check the GitHub
-  releases page for the actual state.
 - `v1.0.0-beta.1` was never published. GitHub had no pre-release, draft or tag to delete.
-- Pre-release `v1.1.0-beta.1` (Teltonika RUTM and RUTX) is prepared on `main`, not published.
-  To publish `v1.0.0` without this work, start the workflow with the commit
-  `0556744a370b4e9e97279393a2f09fde94efee4d`. The newest commit is for `v1.1.0-beta.1`.
+- Pre-release `v1.1.0-beta.1` (NetBird 0.86.0, Teltonika RUTM and RUTX) is published since
+  2026-12-28, from commit `8ba4d6e`: 18 bundles and `SHA256SUMS`. The next fix is `v1.1.0-beta.2`.
+- `v1.0.0` is not published. To publish it without the newer work, start the workflow with
+  the commit `0556744a370b4e9e97279393a2f09fde94efee4d`.
 - The repository is now `monarsh/OpenWrt-RutOS-Netbird-LuCI-VuCI`. In the session
   that did this work, only the old name `monarsh/netbird-openwrt` had access.
 - NetBird 0.86.0, package release 1, since 2026-12-28 (`v1.0.0` has 0.85.2, release 3).
@@ -30,13 +29,18 @@
 
 ## How to publish
 
-Claude sessions cannot create tags or releases in this repository. They can push to `main`.
+A Claude session cannot create tags or releases directly, but it can push to `main` and start
+the workflow (since 2026-12-28).
 
 1. Add a section `## Changes in <version>` to this file. For a production version,
    add `## <version>` to `releases.md`.
 2. Push to `main`.
-3. The owner opens Actions > Release > Run workflow and enters the version.
-   An optional commit ID builds an older commit.
+3. Start the workflow: Actions > Release > Run workflow, and enter the version.
+   An optional commit ID builds an older commit. A session sends this request, with the
+   header `Content-Type: application/json`:
+   `POST /repos/monarsh/netbird-openwrt/actions/workflows/release.yml/dispatches`
+   and the body `{"ref":"main","inputs":{"version":"<version>"}}`.
+4. Do not start it for a production version before the owner asks for it.
 
 The workflow builds all sets, creates the tag and publishes the release.
 
@@ -158,7 +162,8 @@ These changes are in `v1.0.0`.
 ## Open items
 
 - The owner must confirm fix 3 on the NanoPi R5S-LTS. Fix 2 works there: login passes.
-- The release workflow has not run yet.
+- One RUTX 7.23.7 test showed Enable = off after the page API reported success. Eleven
+  repeats and a new full test passed. The cause is not known.
 - The owner must test `v1.1.0-beta.1` on a real RUTM and a real RUTX.
 - Exit node with mwan3 is not tested. mwan3 can change the mark, which can cause
   a routing loop.
