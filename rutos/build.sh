@@ -1,6 +1,6 @@
 #!/bin/bash
 # Build the RutOS packages for one Teltonika firmware:
-# rutos/build.sh 7.27/rutm|7.27/rutx|7.19/rutm
+# rutos/build.sh 7.27/rutm|7.27/rutx|7.23/rutx|7.19/rutm
 # Needs: Go >= 1.26, Node.js >= 20, npm, curl, patch, ar, tar, gzip.
 set -euo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
@@ -8,6 +8,7 @@ TOP=$(dirname "$HERE")
 CACHE=${WORK:-$TOP/work}/src
 GO=${NETBIRD_GO:-go}
 TARGET=${1:-}
+OPENWRT_FORMAT=
 NETBIRD_DEPENDS="base-files, ca-bundle, iptables, ip6tables, ipset, kmodgroup-ipt-ipset, kmodgroup-ipt-nat, kmodgroup-ipt-nat6, kmodgroup-tun, kmodgroup-wireguard"
 API_DEPENDS="netbird, luajit, vuci-api-core"
 case $TARGET in
@@ -17,11 +18,16 @@ case $TARGET in
 	7.27/rutx) ARCH=cortexa7hf-neon-vfpv4 GOENV=(GOARCH=arm GOARM=7) ;;
 	# RutOS before 7.26 has the package format and the package names of OpenWrt.
 	7.19/rutm)
-		ARCH=mipsel_24kc GOENV=(GOARCH=mipsle GOMIPS=softfloat)
+		ARCH=mipsel_24kc GOENV=(GOARCH=mipsle GOMIPS=softfloat) OPENWRT_FORMAT=1
 		NETBIRD_DEPENDS="libc, ca-bundle, iptables, ip6tables, ipset, iptables-mod-conntrack-extra, kmod-ipt-ipset, kmod-ipt-nat, kmod-tun, kmod-wireguard"
 		API_DEPENDS="libc, netbird, api-core"
 		;;
-	*) echo "Usage: $0 7.27/rutm|7.27/rutx|7.19/rutm" >&2; exit 2 ;;
+	7.23/rutx)
+		ARCH=arm_cortex-a7_neon-vfpv4 GOENV=(GOARCH=arm GOARM=7) OPENWRT_FORMAT=1
+		NETBIRD_DEPENDS="libc, ca-bundle, iptables, ip6tables, ip6tables-mod-nat, ipset, iptables-mod-conntrack-extra, kmod-ipt-ipset, kmod-ipt-nat, kmod-ipt-nat6, kmod-tun, kmod-wireguard"
+		API_DEPENDS="libc, netbird, api-core"
+		;;
+	*) echo "Usage: $0 7.27/rutm|7.27/rutx|7.23/rutx|7.19/rutm" >&2; exit 2 ;;
 esac
 RUTOS=${TARGET%/*}
 SERIES=${TARGET#*/}
@@ -65,8 +71,8 @@ Depends: $5
 EOF
 	for s in postinst prerm postrm; do
 		printf '#!/bin/sh\n. "${IPKG_INSTROOT}/lib/functions.sh"\n' > "$b/control/$s"
-		# RutOS 7.19 has no default_postrm.
-		[ "$RUTOS/$s" = 7.19/postrm ] || printf 'default_%s $0 $@\n' "$s" >> "$b/control/$s"
+		# RutOS before 7.26 has no default_postrm.
+		[ "$OPENWRT_FORMAT/$s" = 1/postrm ] || printf 'default_%s $0 $@\n' "$s" >> "$b/control/$s"
 		[ ! -f "$HERE/scripts/$1.$s" ] || cat "$HERE/scripts/$1.$s" >> "$b/control/$s"
 		echo 'exit 0' >> "$b/control/$s"
 		chmod 755 "$b/control/$s"
@@ -76,7 +82,7 @@ EOF
 	"${t[@]}" -C "$b/control" -czf "$b/control.tar.gz" .
 	"${t[@]}" -C "$d" -czf "$b/data.tar.gz" .
 	echo 2.0 > "$b/debian-binary"
-	if [ "$RUTOS" = 7.19 ]; then
+	if [ -n "$OPENWRT_FORMAT" ]; then
 		"${t[@]}" -C "$b" -czf "$BUILD/out/$1_$2_$3.ipk" ./debian-binary ./data.tar.gz ./control.tar.gz
 	else
 		(cd "$b" && ar rcD "$BUILD/out/$1_$2_$3.ipk" debian-binary control.tar.gz data.tar.gz)
