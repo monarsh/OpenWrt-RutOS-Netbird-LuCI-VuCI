@@ -2,12 +2,11 @@
 
 ## Current state
 
-- Version: `v1.0.0` (production), prepared on 2026-12-24. The owner asked for it.
-- `v1.0.0-beta.1` was never published. GitHub had no pre-release, draft or tag to delete.
+- Version: `v1.1.0` (production), 2026-12-28. The owner approved it. It has the code of
+  `v1.1.0-beta.1`. Check the GitHub releases page for the actual state.
 - Pre-release `v1.1.0-beta.1` (NetBird 0.86.0, Teltonika RUTM and RUTX) is published since
-  2026-12-28, from commit `8ba4d6e`: 18 bundles and `SHA256SUMS`. The next fix is `v1.1.0-beta.2`.
-- `v1.0.0` is not published. To publish it without the newer work, start the workflow with
-  the commit `0556744a370b4e9e97279393a2f09fde94efee4d`.
+  2026-12-28, from commit `8ba4d6e`: 18 bundles and `SHA256SUMS`.
+- `v1.0.0` was never published. `v1.1.0` includes it.
 - The repository is now `monarsh/OpenWrt-RutOS-Netbird-LuCI-VuCI`. In the session
   that did this work, only the old name `monarsh/netbird-openwrt` had access.
 - NetBird 0.86.0, package release 1, since 2026-12-28 (`v1.0.0` has 0.85.2, release 3).
