@@ -42,6 +42,7 @@ An upgrade needs free space for the old and the new NetBird. If the router shows
 this stops NetBird. Do not remove the package: that also removes the kernel modules.
 
     /etc/init.d/netbird stop
+    while pidof netbird; do sleep 1; done
     rm /usr/bin/netbird
 
 ## Teltonika RUTM and RUTX series (RutOS)
@@ -73,6 +74,36 @@ new bundle. The settings stay.
 
 NetBird uses about 48 MB of storage and 55 MB of memory. The packages have no
 Teltonika signature. A firmware upgrade removes them: install them again after it.
+
+## Deploy from your computer
+
+`deploy.sh` installs or upgrades NetBird on one or many routers with SSH. It finds the
+firmware and the architecture of each router and selects the correct bundle. It works for all
+OpenWrt and RutOS bundles above. The settings stay. Your computer needs Linux, macOS or
+Windows with WSL, and `ssh` and `curl`.
+
+1. Get `deploy.sh` from the GitHub releases page or from this repository.
+2. Look at the plan. This command changes nothing:
+
+       sh deploy.sh --dry-run root@192.168.1.1
+
+3. Install:
+
+       sh deploy.sh root@192.168.1.1
+
+For many routers, write one address in each line of a file, for example `root@10.0.0.1:2222`:
+
+    sh deploy.sh -f routers.txt
+
+The script uses the bundles in `bundles/` next to it. Without them, it downloads the newest
+production release and checks the checksum. `-v v1.1.0-beta.2` selects a release.
+`-i KEY` selects an SSH key. Without a key, `ssh` asks for the password of each router.
+
+- The script does one router at a time and shows all results at the end.
+- It stops for a router with no matching bundle or too little space, and continues with the next.
+- If the space is too small for an upgrade, `--free-space` deletes the old NetBird first.
+  Use the LAN address of the router for this.
+- A first installation on OpenWrt needs an internet connection on the router.
 
 ## Build
 

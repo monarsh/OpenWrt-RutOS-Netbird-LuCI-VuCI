@@ -44,7 +44,9 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: notes
-          path: notes.md
+          path: |
+            notes.md
+            deploy.sh
 
   build:
     needs: notes
@@ -119,7 +121,10 @@ jobs:
         run: |
           cd files
           [ "$(ls *.tar.gz | wc -l)" = $((12 + 6 * RUTOS)) ]
-          sha256sum *.tar.gz > SHA256SUMS
+          # Commits before v1.1.0-beta.2 have no deploy.sh.
+          set -- *.tar.gz
+          [ ! -e deploy.sh ] || set -- "$@" deploy.sh
+          sha256sum "$@" > SHA256SUMS
           case $VERSION in *-*) pre=--prerelease ;; *) pre= ;; esac
-          gh release create "$VERSION" *.tar.gz SHA256SUMS --target "$COMMIT" \
+          gh release create "$VERSION" "$@" SHA256SUMS --target "$COMMIT" \
             --title "$VERSION" --notes-file notes.md $pre

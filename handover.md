@@ -3,9 +3,10 @@
 ## Current state
 
 - Version: `v1.1.0` (production), 2026-12-28. The owner approved it. It has the code of
-  `v1.1.0-beta.1`. Check the GitHub releases page for the actual state.
+  `v1.1.0-beta.2`. Check the GitHub releases page for the actual state.
 - Pre-release `v1.1.0-beta.1` (NetBird 0.86.0, Teltonika RUTM and RUTX) is published since
   2026-12-28, from commit `8ba4d6e`: 18 bundles and `SHA256SUMS`.
+- Pre-release `v1.1.0-beta.2` adds `deploy.sh`. The owner asked for it in `v1.1.0`.
 - `v1.0.0` was never published. `v1.1.0` includes it.
 - The repository is now `monarsh/OpenWrt-RutOS-Netbird-LuCI-VuCI`. In the session
   that did this work, only the old name `monarsh/netbird-openwrt` had access.
@@ -48,11 +49,21 @@ The workflow builds all sets, creates the tag and publishes the release.
 - `.github/workflows/release.yml`: build and release on GitHub-hosted runners.
 - `net/netbird/`: package, init script, patch.
 - `luci-app-netbird/`: LuCI page and its backend `/usr/libexec/netbird-luci`.
+- `deploy.sh`: installs the bundles on routers from the computer of the owner (SSH).
 - `build.sh`: downloads the official SDKs and builds the packages.
 - `rutos/`: packages for Teltonika RUTM and RUTX. `rutos/build.sh 7.27/rutm|7.27/rutx|7.26/rutm|7.26/rutx|7.23/rutx|7.19/rutm`
   builds one bundle without the Teltonika SDK.
   - `patches/`: only for RutOS. `netbird/`: init script, `netbird-connect`, `netbird-status`.
   - `vuci-app-netbird-api/`: Lua API. `vuci-app-netbird-ui/`: Vue page. `scripts/`: install scripts.
+
+## Changes in v1.1.0-beta.2
+
+1. New: `deploy.sh` installs or upgrades NetBird on one or many routers with SSH. It selects
+   the bundle for the firmware and architecture of each router. It is also a release file.
+2. Fix: the upgrade steps for a small OpenWrt 25.12 router wait for the end of NetBird. Before,
+   the space was not free in time, and the upgrade could fail without a NetBird program.
+
+NetBird and the packages are the same as in `v1.1.0-beta.1`.
 
 ## Changes in v1.1.0-beta.1
 
@@ -168,6 +179,18 @@ These changes are in `v1.0.0`.
   a routing loop.
 - Official OpenWrt has no R2S image for 19.07, and R5S and CLT-R30B1 images only
   in 25.12. Other firmware must supply matching `kmod-wireguard` and `kmod-tun`.
+
+## Facts for deploy.sh
+
+- RutOS 7.19 and 7.23 say "OpenWrt 21.02" in `/etc/openwrt_release`. `/etc/version` has the
+  RutOS version, so the script reads that file first.
+- An upgrade with `opkg` replaces the program in place: 17 MB free is sufficient (measured).
+  `apk` keeps the old program until the new one is complete, so it needs the full size.
+- The installation runs on the router without a terminal, because an upgrade through NetBird
+  stops the SSH connection. The script reads the result from `/tmp/netbird-deploy`.
+- Tested: all four OpenWrt releases (upgrade, upgrade through NetBird, first installation,
+  small space, damaged bundle, wrong firmware, no connection, GitHub download), and an
+  upgrade on RUTM 7.19, 7.26.1, 7.27.2 and RUTX 7.23.7, 7.26.1, 7.27.2, all in virtual machines.
 
 ## Notes for the build
 

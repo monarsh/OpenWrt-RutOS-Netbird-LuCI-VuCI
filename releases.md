@@ -3,7 +3,7 @@
 ## v1.1.0
 
 First published production release. NetBird 0.86.0 (package release 1) and `luci-app-netbird` 1.0.0-1.
-It concludes `v1.1.0-beta.1` and includes all changes of `v1.0.0`, which was not published.
+It concludes `v1.1.0-beta.1` and `v1.1.0-beta.2`, and includes all changes of `v1.0.0`, which was not published.
 
 **Packages**
 
@@ -14,6 +14,12 @@ It concludes `v1.1.0-beta.1` and includes all changes of `v1.0.0`, which was not
 - Teltonika RutOS, with a page: Services > VPN > NetBird.
   - RUTM: RutOS 7.19, 7.26 and 7.27.
   - RUTX: RutOS 7.23, 7.26 and 7.27.
+
+**Deploy script**
+
+- `deploy.sh` installs or upgrades NetBird on one or many routers from your computer with SSH.
+  It selects the correct bundle for each router. Try `sh deploy.sh --dry-run root@192.168.1.1`
+  first. `README.md` has all steps.
 
 **Fixes**
 
