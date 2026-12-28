@@ -6,7 +6,10 @@
   `v1.1.0-beta.2`. Check the GitHub releases page for the actual state.
 - Pre-release `v1.1.0-beta.1` (NetBird 0.86.0, Teltonika RUTM and RUTX) is published since
   2026-12-28, from commit `8ba4d6e`: 18 bundles and `SHA256SUMS`.
-- Pre-release `v1.1.0-beta.2` adds `deploy.sh`. The owner asked for it in `v1.1.0`.
+- Pre-release `v1.1.0-beta.2` is published since 2026-12-28, from commit `85bb472`. It adds
+  `deploy.sh`. The owner asked for it in `v1.1.0`.
+- A draft `v1.1.0-beta.2` (commit `439e904`) is the rest of a cancelled run. The owner can
+  delete it: a session has no permission to delete releases.
 - `v1.0.0` was never published. `v1.1.0` includes it.
 - The repository is now `monarsh/OpenWrt-RutOS-Netbird-LuCI-VuCI`. In the session
   that did this work, only the old name `monarsh/netbird-openwrt` had access.
@@ -149,7 +152,7 @@ These changes are in `v1.0.0`.
     without NetBird, through the QEMU network. RUTX 7.23.7 and 7.26.1 (boot, firewall restart) and
     RUTM 7.19, 7.26.1 and 7.27.2 (boot, firewall restart) pass with this check.
   - `netbird-run`: NetBird was killed at 8 moments of a start or stop on all four OpenWrt
-    releases and on RutOS. It connected again each time. Other rules for `wt0` stay.
+    releases and all six RutOS versions. It connected again each time. Other rules for `wt0` stay.
   - NetBird traffic comes back 12 to 34 seconds after a firewall restart.
   - NetBird iptables tests pass. Three IPv6 tests cannot run: they need `veth`.
   - Not tested: real routers, a mobile connection, mwan3 with more than one WAN, exit node,
