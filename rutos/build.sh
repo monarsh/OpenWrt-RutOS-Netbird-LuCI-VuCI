@@ -1,6 +1,6 @@
 #!/bin/bash
 # Build the RutOS packages for one Teltonika firmware:
-# rutos/build.sh 7.27/rutm|7.27/rutx|7.26/rutx|7.23/rutx|7.19/rutm
+# rutos/build.sh 7.27/rutm|7.27/rutx|7.26/rutm|7.26/rutx|7.23/rutx|7.19/rutm
 # Needs: Go >= 1.26, Node.js >= 20, npm, curl, patch, ar, tar, gzip.
 set -euo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
@@ -13,7 +13,7 @@ NETBIRD_DEPENDS="base-files, ca-bundle, iptables, ip6tables, ipset, kmodgroup-ip
 API_DEPENDS="netbird, luajit, vuci-api-core"
 case $TARGET in
 	# MediaTek MT7621, without a floating point unit.
-	7.27/rutm) ARCH=mips32r2el-1004kc-nf GOENV=(GOARCH=mipsle GOMIPS=softfloat) ;;
+	7.27/rutm|7.26/rutm) ARCH=mips32r2el-1004kc-nf GOENV=(GOARCH=mipsle GOMIPS=softfloat) ;;
 	# Qualcomm IPQ40xx, Cortex-A7.
 	7.27/rutx|7.26/rutx) ARCH=cortexa7hf-neon-vfpv4 GOENV=(GOARCH=arm GOARM=7) ;;
 	# RutOS before 7.26 has the package format and the package names of OpenWrt.
@@ -27,7 +27,7 @@ case $TARGET in
 		NETBIRD_DEPENDS="libc, ca-bundle, iptables, ip6tables, ip6tables-mod-nat, ipset, iptables-mod-conntrack-extra, kmod-ipt-ipset, kmod-ipt-nat, kmod-ipt-nat6, kmod-tun, kmod-wireguard"
 		API_DEPENDS="libc, netbird, api-core"
 		;;
-	*) echo "Usage: $0 7.27/rutm|7.27/rutx|7.26/rutx|7.23/rutx|7.19/rutm" >&2; exit 2 ;;
+	*) echo "Usage: $0 7.27/rutm|7.27/rutx|7.26/rutm|7.26/rutx|7.23/rutx|7.19/rutm" >&2; exit 2 ;;
 esac
 RUTOS=${TARGET%/*}
 SERIES=${TARGET#*/}
