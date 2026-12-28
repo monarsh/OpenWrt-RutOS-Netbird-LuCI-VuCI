@@ -1,0 +1,19 @@
+#!/bin/sh
+# mwan3 found that a WAN is dead, but its link can still be up. mwan3 then keeps
+# old connections on this WAN, also the WireGuard connections of NetBird: they
+# always send packets, so they never expire. Delete the connections of the dead
+# WAN. The next packet makes a new connection on a working WAN.
+
+# mwan3 of OpenWrt 19.07 sends "ifdown", newer versions send "disconnected".
+case $ACTION in disconnected | ifdown) ;; *) exit 0 ;; esac
+[ -n "$DEVICE" ] || exit 0
+pidof netbird >/dev/null || exit 0
+[ -e /proc/net/nf_conntrack ] || exit 0
+
+ip -o addr show dev "$DEVICE" scope global 2>/dev/null |
+	sed -n 's/.* inet6\{0,1\} \([^/ ]*\).*/\1/p' |
+	while read -r addr; do
+		# OpenWrt: a write of an address deletes the connections of this address.
+		echo "$addr" > /proc/net/nf_conntrack 2>/dev/null &&
+			logger -t netbird "WAN $INTERFACE is dead: deleted the connections of $addr"
+	done

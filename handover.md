@@ -2,8 +2,9 @@
 
 ## Current state
 
-- Version: `v1.1.0` (production), 2026-12-28. The owner approved it. It has the code of
-  `v1.1.0-beta.2`. Check the GitHub releases page for the actual state.
+- Version: `v1.1.0` (production), published on 2026-12-28 with the code of `v1.1.0-beta.2`.
+- Pre-release `v1.1.1-beta.1`: fixes for broken peer connections. Check the GitHub releases
+  page for the actual state. The owner must confirm that the problem is gone.
 - Pre-release `v1.1.0-beta.1` (NetBird 0.86.0, Teltonika RUTM and RUTX) is published since
   2026-12-28, from commit `8ba4d6e`: 18 bundles and `SHA256SUMS`.
 - Pre-release `v1.1.0-beta.2` is published since 2026-12-28, from commit `85bb472`. It adds
@@ -13,7 +14,7 @@
 - `v1.0.0` was never published. `v1.1.0` includes it.
 - The repository is now `monarsh/OpenWrt-RutOS-Netbird-LuCI-VuCI`. In the session
   that did this work, only the old name `monarsh/netbird-openwrt` had access.
-- NetBird 0.86.0, package release 2, since 2026-12-28 (`v1.0.0` has 0.85.2, release 3).
+- NetBird 0.86.0, package release 3, since 2026-12-28 (`v1.0.0` has 0.85.2, release 3).
   `luci-app-netbird` 1.0.0-1.
 - 12 package sets: OpenWrt 19.07.5, 21.02.7, 23.05.6, 25.12.7 for
   `aarch64_generic`, `aarch64_cortex-a53`, `x86_64`.
@@ -50,7 +51,8 @@ The workflow builds all sets, creates the tag and publishes the release.
 ## Files
 
 - `.github/workflows/release.yml`: build and release on GitHub-hosted runners.
-- `net/netbird/`: package, init script, patch, `netbird-run` (also in the RutOS packages).
+- `net/netbird/`: package, init script, patch, `netbird-run` and
+  `netbird-wan.hotplug` (both also in the RutOS packages), `netbird-firewall.hotplug` (fw3 only).
 - `luci-app-netbird/`: LuCI page and its backend `/usr/libexec/netbird-luci`.
 - `deploy.sh`: installs the bundles on routers from the computer of the owner (SSH).
 - `build.sh`: downloads the official SDKs and builds the packages.
@@ -58,6 +60,20 @@ The workflow builds all sets, creates the tag and publishes the release.
   builds one bundle without the Teltonika SDK.
   - `patches/`: only for RutOS. `netbird/`: init script, `netbird-connect`, `netbird-status`.
   - `vuci-app-netbird-api/`: Lua API. `vuci-app-netbird-ui/`: Vue page. `scripts/`: install scripts.
+
+## Changes in v1.1.1-beta.1
+
+The owner reported on 2026-12-28: on OpenWrt, the connection to peers sometimes breaks until
+a disconnect and connect. Two causes were reproduced in virtual machines and fixed:
+
+1. Fix: with mwan3, NetBird stayed on a dead WAN if the link of this WAN was still up. Traffic
+   stopped for 20 to 47 seconds, and after that it worked only through a relay. Now the
+   connections of the dead WAN are deleted, and NetBird uses the other WAN directly. This also
+   resets the other connections of the dead WAN. It is also in the RutOS packages.
+2. Fix: on OpenWrt 19.07 and 21.02, a firewall restart removed the NetBird rules. Now NetBird
+   restarts after it. The traffic comes back in about 15 seconds.
+
+The package release is 3. It is not known which cause the owner had.
 
 ## Changes in v1.1.0-beta.2
 
@@ -184,6 +200,7 @@ These changes are in `v1.0.0`.
 - One RUTX 7.23.7 test showed Enable = off after the page API reported success. Eleven
   repeats and a new full test passed. The cause is not known.
 - The owner must test `v1.1.0-beta.1` on a real RUTM and a real RUTX.
+- The owner must test `v1.1.1-beta.1` on the OpenWrt routers with the broken connections.
 - Exit node with mwan3 is not tested. mwan3 can change the mark, which can cause
   a routing loop.
 - Official OpenWrt has no R2S image for 19.07, and R5S and CLT-R30B1 images only
@@ -200,6 +217,19 @@ These changes are in `v1.0.0`.
 - Tested: all four OpenWrt releases (upgrade, upgrade through NetBird, first installation,
   small space, damaged bundle, wrong firmware, no connection, GitHub download), and an
   upgrade on RUTM 7.19, 7.26.1, 7.27.2 and RUTX 7.23.7, 7.26.1, 7.27.2, all in virtual machines.
+
+## Facts about broken connections
+
+- mwan3 stores its WAN in the mark of each connection. WireGuard sends a packet each 25
+  seconds, so its connection never expires and stays on the old WAN.
+- mwan3 of 19.07 sends the hotplug event `ifdown` for a dead WAN, newer versions send
+  `disconnected`. `/proc/net/nf_conntrack` accepts an address and deletes its connections
+  (OpenWrt kernel patch). It is not known if the kernel of Teltonika has this patch.
+- `fw3 restart` removes all rules of other programs, `fw3 reload` keeps them. NetBird has a
+  monitor for nftables (fw4), but not for iptables.
+- These cases recover without a fix: a lost default route, and `ifdown`/`ifup` of the WAN.
+- If the problem occurs again, ask for the output of `netbird status -d`, `ip rule`,
+  `mwan3 status` and `/var/log/netbird/client.log` before the owner reconnects.
 
 ## Notes for the build
 

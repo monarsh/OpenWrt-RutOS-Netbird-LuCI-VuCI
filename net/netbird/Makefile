@@ -2,7 +2,7 @@ include $(TOPDIR)/rules.mk
 
 PKG_NAME:=netbird
 PKG_VERSION:=0.86.0
-PKG_RELEASE:=2
+PKG_RELEASE:=3
 
 PKG_SOURCE:=$(PKG_NAME)-$(PKG_VERSION).tar.gz
 PKG_SOURCE_URL:=https://codeload.github.com/netbirdio/netbird/tar.gz/v$(PKG_VERSION)?
@@ -60,6 +60,12 @@ define Package/netbird/install
 	$(INSTALL_BIN) $(PKG_BUILD_DIR)/netbird.bin $(1)/usr/bin/netbird
 	$(INSTALL_BIN) ./files/netbird-run $(1)/usr/libexec/netbird-run
 	$(INSTALL_BIN) ./files/netbird.init $(1)/etc/init.d/netbird
+	$(INSTALL_DIR) $(1)/etc/hotplug.d/iface
+	$(INSTALL_DATA) ./files/netbird-wan.hotplug $(1)/etc/hotplug.d/iface/90-netbird
+ifneq ($(NETBIRD_FW_DEPENDS),)
+	$(INSTALL_DIR) $(1)/etc/hotplug.d/firewall
+	$(INSTALL_DATA) ./files/netbird-firewall.hotplug $(1)/etc/hotplug.d/firewall/90-netbird
+endif
 endef
 
 $(eval $(call BuildPackage,netbird))

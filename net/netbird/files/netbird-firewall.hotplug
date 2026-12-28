@@ -1,0 +1,27 @@
+#!/bin/sh
+# fw3 (OpenWrt 19.07 and 21.02) removes the NetBird rules when the firewall
+# restarts, and NetBird does not add them again. Restart NetBird in this case.
+# A reload of the firewall keeps the rules. fw4 does not need this.
+
+[ "$ACTION" = add ] || exit 0
+IF=$(uci -q get netbird.main.interface_name)
+IF=${IF:-wt0}
+LOCK=/var/run/netbird-firewall.lock
+
+lost() {
+	pidof netbird >/dev/null && [ -d "/sys/class/net/$IF" ] &&
+		! iptables -w -n -L NETBIRD-ACL-INPUT >/dev/null 2>&1
+}
+
+[ "$(uci -q get netbird.main.disable_firewall)" != 1 ] && lost || exit 0
+
+# fw3 calls this for each zone and waits for it.
+(
+	mkdir "$LOCK" 2>/dev/null || exit 0
+	trap 'rmdir "$LOCK"' EXIT
+	# NetBird can be in the middle of a start.
+	sleep 5
+	lost || exit 0
+	logger -t netbird "The firewall restart removed the NetBird rules: restarting NetBird"
+	/etc/init.d/netbird restart
+) </dev/null >/dev/null 2>&1 &
