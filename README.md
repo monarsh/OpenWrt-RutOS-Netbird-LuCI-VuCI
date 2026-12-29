@@ -105,6 +105,17 @@ production release and checks the checksum. `-v v1.1.0-beta.2` selects a release
   Use the LAN address of the router for this.
 - A first installation on OpenWrt needs an internet connection on the router.
 
+### Raspberry Pi
+
+The script also installs or upgrades NetBird on Raspberry Pi OS, Debian and Ubuntu (64-bit ARM,
+32-bit ARM and x86_64). Add the computer to the list, for example `pi@10.0.0.40`.
+
+- The user must have `sudo` with no password question.
+- The script downloads the official NetBird package with the version of the bundles, and
+  checks its checksum. The computer itself needs no internet connection for this.
+- It never replaces a newer NetBird version.
+- There is no web page. After a first installation, run `sudo netbird up` on the computer.
+
 ## Build
 
 `./build.sh` builds all sets. `./build.sh 25.12.7/x86_64` builds one set.

@@ -66,7 +66,7 @@ Version: $2
 Description: $6
 Section: $4
 Priority: optional
-Maintainer: OpenWrt-RutOS-Netbird-LuCI-VuCI
+Maintainer: OpenWrt-RutOS-RPi-Netbird-LuCI-VuCI
 License: BSD-3-Clause
 Architecture: $3
 Depends: $5

@@ -1,9 +1,10 @@
 #!/bin/sh
-# Installs or upgrades NetBird on routers with SSH. Run it on your computer
+# Installs or upgrades NetBird on routers and Raspberry Pi with SSH. Run it on your computer
 # (Linux, macOS or WSL). See "Deploy from your computer" in README.md.
 set -u
 
-REPO=${REPO:-https://github.com/monarsh/OpenWrt-RutOS-Netbird-LuCI-VuCI}
+REPO=${REPO:-https://github.com/monarsh/OpenWrt-RutOS-RPi-Netbird-LuCI-VuCI}
+UPSTREAM=${UPSTREAM:-https://github.com/netbirdio/netbird/releases/download}
 HERE=$(cd "$(dirname "$0")" && pwd)
 
 usage() {
@@ -23,6 +24,10 @@ Usage: deploy.sh [options] [user@]router[:port] ...
 
 Without -v and --download, the script uses the newest matching bundle in DIR.
 If DIR has no matching bundle, it downloads the newest production release.
+
+Raspberry Pi and other Debian or Ubuntu systems: the script installs the official
+NetBird package with the same NetBird version. Use a user with sudo and no
+password question, for example pi@10.0.0.40.
 E
 }
 
@@ -86,7 +91,15 @@ HOST='' PORT=''
 # only if the router supports nothing newer.
 # ssh tries the keys of -i in their order, and no other keys.
 remote() {
-	command=$1
+	command="$RPATH $1"
+	# Other users than root need sudo. It removes SSH_CONNECTION.
+	case $HOST in
+	root@*) ;;
+	*)
+		command=$(printf '%s' "$command" | sed "s/'/'\\\\''/g")
+		command="s=; if sudo -n true 2>/dev/null; then s='sudo -n env'; else s=env; fi; \$s \"SSH_CONNECTION=\$SSH_CONNECTION\" sh -c '$command'"
+		;;
+	esac
 	set --
 	while IFS= read -r key; do
 		[ -z "$key" ] || set -- "$@" -i "$key"
@@ -97,7 +110,7 @@ E
 	ssh -o ControlMaster=auto -o ControlPath="$TMP/%C" -o ControlPersist=60 \
 		-o ConnectTimeout=15 -o ServerAliveInterval=10 -o ServerAliveCountMax=6 \
 		-o HostKeyAlgorithms=+ssh-rsa -o PubkeyAcceptedKeyTypes=+ssh-rsa \
-		"$@" ${PORT:+-p "$PORT"} "$HOST" "$RPATH $command"
+		"$@" ${PORT:+-p "$PORT"} "$HOST" "$command"
 }
 # RutOS has the programs in /usr/local. The PATH of an SSH command has not.
 RPATH='export PATH=/usr/local/usr/sbin:/usr/local/usr/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin;'
@@ -127,8 +140,14 @@ v=$(cat /etc/version 2>/dev/null)
 case $v in
 RUT*_R_*) echo "system=rutos"; echo "firmware=$v"; space=/usr/local ;;
 *)
-	DISTRIB_RELEASE=; [ -r /etc/openwrt_release ] && . /etc/openwrt_release
-	echo "system=openwrt"; echo "firmware=$DISTRIB_RELEASE"; space=/usr ;;
+	space=/usr
+	if [ ! -e /etc/openwrt_release ] && command -v dpkg-query >/dev/null; then
+		echo "system=debian"; (. /etc/os-release; echo "firmware=$PRETTY_NAME")
+		echo "model=$(cat /proc/device-tree/model 2>/dev/null | tr -d "\0")"
+	else
+		DISTRIB_RELEASE=; [ -r /etc/openwrt_release ] && . /etc/openwrt_release
+		echo "system=openwrt"; echo "firmware=$DISTRIB_RELEASE"
+	fi ;;
 esac
 if command -v apk >/dev/null; then
 	# "apk --print-arch" shows only "aarch64". This file has the full name.
@@ -137,6 +156,13 @@ if command -v apk >/dev/null; then
 elif command -v opkg >/dev/null; then
 	echo "manager=opkg"; echo "archs=$(opkg print-architecture | sort -n -k 3 | cut -d " " -f 2 | tr "\n" " ")"
 	echo "installed=$(opkg list-installed netbird 2>/dev/null | sed -n "s/^netbird - \([^ ]*\).*/\1/p")"
+elif command -v dpkg-query >/dev/null; then
+	echo "manager=dpkg"; echo "archs=$(dpkg --print-architecture)"
+	# Without the package, the program can come from the NetBird install script.
+	v=$(dpkg-query -W -f "\${db:Status-Status} \${Version}" netbird 2>/dev/null | sed -n "s/^installed //p")
+	[ -n "$v" ] || { v=$(netbird version 2>/dev/null | head -n 1); [ -z "$v" ] || echo "manual=1"; }
+	echo "installed=$v"
+	echo "path=$(command -v netbird)"
 fi
 echo "uid=$(id -u)"
 echo "free=$(df -k $space | awk "END { print \$(NF - 2) }")"
@@ -145,7 +171,7 @@ for f in /usr/bin/netbird /usr/local/usr/bin/netbird; do
 	[ -f $f ] && echo "program=$(($(wc -c < $f) / 1024))"
 done
 grep -qE " (ubifs|jffs2) rw" /proc/mounts && echo "compressed=1"
-dev=$(uci -q get netbird.main.interface_name || echo wt0)
+dev=$(uci -q get netbird.main.interface_name 2>/dev/null || echo wt0)
 if [ -n "${SSH_CONNECTION:-}" ]; then
 	ip route get "${SSH_CONNECTION%% *}" 2>/dev/null | grep -q " dev $dev " && echo "tunnel=1"
 fi
@@ -165,7 +191,12 @@ cat > $D/bundle.tar.gz
 if command -v sha256sum >/dev/null && [ "$(sha256sum $D/bundle.tar.gz | cut -d " " -f 1)" != "$SUM" ]; then
 	echo "the copy of the bundle has errors"; rm -rf $D; exit 1
 fi
-mkdir $D/p && tar xzf $D/bundle.tar.gz -C $D/p && rm $D/bundle.tar.gz || { rm -rf $D; exit 1; }
+mkdir $D/p || exit 1
+if [ "$SYSTEM" = debian ]; then
+	mv $D/bundle.tar.gz $D/p/netbird.deb
+else
+	tar xzf $D/bundle.tar.gz -C $D/p && rm $D/bundle.tar.gz || { rm -rf $D; exit 1; }
+fi
 cat > $D/run <<"E"
 #!/bin/sh
 D=/tmp/netbird-deploy
@@ -179,6 +210,13 @@ install() {
 		opkg install $OPKG ./*.ipk
 	fi
 }
+update() { if command -v apk >/dev/null; then apk update; else opkg update; fi; }
+# Do not delete the old program if apk will refuse the new package.
+try() { apk add --simulate --allow-untrusted $1 ./*.apk; }
+if [ "$FREE" = 1 ] && command -v apk >/dev/null && ! try --no-network; then
+	update
+	if ! try; then echo 1 > $D/rc.tmp; mv $D/rc.tmp $D/rc; exit 1; fi
+fi
 if [ "$FREE" = 1 ]; then
 	/etc/init.d/netbird stop
 	# The space is free only after the end of the program.
@@ -187,9 +225,22 @@ if [ "$FREE" = 1 ]; then
 	rm -f /usr/bin/netbird /usr/local/usr/bin/netbird
 	sync
 fi
-update() { if command -v apk >/dev/null; then apk update; else opkg update; fi; }
+# The package installs and starts the service. dpkg can be busy with other updates.
+debian() {
+	if [ "$MANUAL" = 1 ]; then netbird service stop; netbird service uninstall; fi
+	i=0
+	while [ $i -lt 30 ]; do
+		DEBIAN_FRONTEND=noninteractive dpkg -i netbird.deb > $D/dpkg 2>&1; r=$?
+		cat $D/dpkg
+		[ $r != 0 ] && grep -q "lock" $D/dpkg || return $r
+		sleep 5; i=$((i + 1))
+	done
+	return 1
+}
 # An upgrade normally needs no other packages, and so no internet connection.
-if [ -n "$OLD" ]; then
+if [ "$SYSTEM" = debian ]; then
+	debian
+elif [ -n "$OLD" ]; then
 	install --no-network || { update; install; }
 else
 	[ "$SYSTEM" = rutos ] || update
@@ -198,8 +249,14 @@ fi
 echo $? > $D/rc.tmp
 mv $D/rc.tmp $D/rc
 E
-export FREE OLD OPKG SYSTEM
-( /bin/sh $D/run > $D/log 2>&1 < /dev/null & )
+export FREE OLD OPKG SYSTEM MANUAL
+# systemd stops all programs of a service, also this one if NetBird gave the SSH
+# connection. A separate unit prevents this.
+if [ -d /run/systemd/system ]; then
+	systemd-run --quiet --setenv=SYSTEM="$SYSTEM" --setenv=MANUAL="$MANUAL" /bin/sh -c "/bin/sh $D/run > $D/log 2>&1" < /dev/null
+else
+	( /bin/sh $D/run > $D/log 2>&1 < /dev/null & )
+fi
 '
 
 value() { sed -n "s/^$1=//p" "$TMP/probe" | head -n 1; }
@@ -212,6 +269,44 @@ newest() {
 		if (k >= best) { best = k; name = $0 } } END { if (name) print name }'
 }
 
+# Sets the checksum list of the release.
+get_list() {
+	if [ -n "$VERSION" ]; then url=$REPO/releases/download/$VERSION; else url=$REPO/releases/latest/download; fi
+	[ -s "$TMP/SHA256SUMS" ] || get "$url/SHA256SUMS" "$TMP/SHA256SUMS" || { WHY="cannot download the release list from GitHub"; return 1; }
+}
+
+# Sets BUNDLE to the official package with the NetBird version of the bundles.
+find_deb() {
+	fw='' name=''
+	case $(value archs) in
+	arm64) arch=arm64 ;;
+	armhf) arch=armv6 ;;
+	amd64) arch=amd64 ;;
+	*) WHY="no NetBird package for architecture '$(value archs)'"; return 1 ;;
+	esac
+	[ $DOWNLOAD = 1 ] || name=$(find "$DIR" -maxdepth 1 -name 'netbird-[0-9]*.tar.gz' 2>/dev/null | newest)
+	if [ -z "$name" ]; then
+		get_list || return 1
+		name=$(sed -n 's/^[0-9a-f]*  \(netbird-[0-9].*\.tar\.gz\)$/\1/p' "$TMP/SHA256SUMS" | newest)
+	fi
+	new=$(basename "$name" | cut -d - -f 2)
+	[ -n "$new" ] || { WHY="cannot find the NetBird version of the release"; return 1; }
+	name=netbird_${new}_linux_$arch.deb BUNDLE=$TMP/$name
+	[ ! -e "$BUNDLE" ] || return 0
+	echo "  Download: $name"
+	WHY="cannot download $name"
+	get "$UPSTREAM/v$new/netbird_${new}_checksums.txt" "$TMP/debsums" || return 1
+	get "$UPSTREAM/v$new/$name" "$TMP/part" || return 1
+	[ "$(sha256 "$TMP/part")" = "$(sed -n "s/  $name\$//p" "$TMP/debsums")" ] ||
+		{ WHY="the checksum of $name is wrong"; return 1; }
+	mv "$TMP/part" "$BUNDLE"
+}
+
+# True if version $1 is newer than $2.
+newer() {
+	printf '%s\n%s\n' "$1" "$2" | awk -F '[.~+-]' '{ k[NR] = sprintf("%05d%05d%05d", $1, $2, $3) } END { exit !(k[1] > k[2]) }'
+}
+
 # Sets BUNDLE for the name end $1, for example "-rutos-7.27-rutx.tar.gz".
 find_bundle() {
 	BUNDLE=''
@@ -219,8 +314,7 @@ find_bundle() {
 		BUNDLE=$(find "$DIR" -maxdepth 1 -name "netbird-[0-9]*$1" 2>/dev/null | newest)
 		[ -z "$BUNDLE" ] || return 0
 	fi
-	if [ -n "$VERSION" ]; then url=$REPO/releases/download/$VERSION; else url=$REPO/releases/latest/download; fi
-	[ -s "$TMP/SHA256SUMS" ] || get "$url/SHA256SUMS" "$TMP/SHA256SUMS" || { WHY="cannot download the release list from GitHub"; return 1; }
+	get_list || return 1
 	# The list has "sum  name". The pattern in $1 can contain "*".
 	name=$(while read -r _ n; do
 		# shellcheck disable=SC2254
@@ -275,13 +369,29 @@ deploy() {
 
 	remote "$PROBE" < /dev/null > "$TMP/probe" || { WHY="SSH connection failed. Test: ssh -v ${PORT:+-p $PORT }$HOST"; return 1; }
 	[ "$(value end)" = 1 ] || { WHY="cannot read the router data"; return 1; }
-	[ "$(value uid)" = 0 ] || { WHY="log in as root"; return 1; }
-	old=$(value installed)
-	echo "  Router: $(value system) $(value firmware), NetBird ${old:-not installed}"
-	select_suffix && find_bundle "$SUFFIX" || return 1
-
-	# netbird-0.86.0-1-... -> 0.86.0-1. Some systems write it as 0.86.0-r1.
-	new=$(basename "$BUNDLE" | cut -d - -f 2,3)
+	system=$(value system) old=$(value installed)
+	if [ "$(value uid)" != 0 ]; then
+		WHY="log in as root"
+		[ "$system" != debian ] || WHY="sudo needs a password. Use a user with sudo and no password question, or root"
+		return 1
+	fi
+	if [ "$system" = debian ]; then
+		echo "  Computer: $(value model | sed 's/..*/&, /')$(value firmware), NetBird ${old:-not installed}"
+		case $(value path) in
+		'' | /usr/bin/netbird | /bin/netbird) ;;
+		*) WHY="NetBird is in $(value path), not from the official package. Remove it first"; return 1 ;;
+		esac
+		find_deb || return 1
+		if newer "$old" "$new"; then
+			WHY="already has $old, newer than $new"
+			return 0
+		fi
+	else
+		echo "  Router: $system $(value firmware), NetBird ${old:-not installed}"
+		select_suffix && find_bundle "$SUFFIX" || return 1
+		# netbird-0.86.0-1-... -> 0.86.0-1. Some systems write it as 0.86.0-r1.
+		new=$(basename "$BUNDLE" | cut -d - -f 2,3)
+	fi
 	echo "  Bundle: $(basename "$BUNDLE")"
 	if [ "$(echo "$old" | sed 's/-r/-/')" = "$new" ] && [ $FORCE = 0 ]; then
 		WHY="already has $new"
@@ -298,7 +408,7 @@ deploy() {
 	[ "${tmpfree:-0}" -ge 36000 ] || { WHY="/tmp has only $((${tmpfree:-0} / 1000)) MB free, 36 MB necessary"; return 1; }
 	if [ "${free:-0}" -lt $need ]; then
 		WHY="only $((${free:-0} / 1000)) MB free, $((need / 1000)) MB necessary"
-		[ -n "$old" ] && [ $((free + program)) -ge $need ] || return 1
+		[ "$system" != debian ] && [ -n "$old" ] && [ $((free + program)) -ge $need ] || return 1
 		[ $FREE = 1 ] || { WHY="$WHY. Try --free-space"; return 1; }
 		[ "$(value tunnel)" != 1 ] || { WHY="$WHY. --free-space does not work through NetBird: use the LAN address"; return 1; }
 		remove=1
@@ -313,7 +423,7 @@ deploy() {
 	opts=''
 	[ $FORCE = 0 ] || opts=--force-reinstall
 	echo "  Installation ..."
-	WHY=$(remote "SUM=$(sha256 "$BUNDLE") FREE=$remove OLD=$old OPKG=$opts SYSTEM=$(value system); $START" < "$BUNDLE" 2>&1) ||
+	WHY=$(remote "SUM=$(sha256 "$BUNDLE") FREE=$remove OLD=$old OPKG=$opts SYSTEM=$system MANUAL=$(value manual); $START" < "$BUNDLE" 2>&1) ||
 		{ WHY="cannot start the installation: $(echo "$WHY" | tail -n 1)"; return 1; }
 
 	# Read the result. The connection can stop during the upgrade.
@@ -346,6 +456,7 @@ deploy() {
 		return 1
 	else
 		WHY="${old:-new} -> $new, not connected. Log in on the NetBird page of the router"
+		[ "$system" != debian ] || WHY="${old:-new} -> $new, not connected. Run there: sudo netbird up"
 	fi
 }
 

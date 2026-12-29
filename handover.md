@@ -3,7 +3,7 @@
 ## Current state
 
 - Version: `v1.1.0` (production), published on 2026-12-28 with the code of `v1.1.0-beta.2`.
-- Pre-releases `v1.1.1-beta.1` to `beta.3`: fixes for broken peer connections. Check the GitHub releases
+- Pre-releases `v1.1.1-beta.1` to `beta.4`: fixes for broken peer connections. Check the GitHub releases
   page for the actual state. The owner must confirm that the problem is gone.
 - Pre-release `v1.1.0-beta.1` (NetBird 0.86.0, Teltonika RUTM and RUTX) is published since
   2026-12-28, from commit `8ba4d6e`: 18 bundles and `SHA256SUMS`.
@@ -12,7 +12,7 @@
 - A draft `v1.1.0-beta.2` (commit `439e904`) is the rest of a cancelled run. The owner can
   delete it: a session has no permission to delete releases.
 - `v1.0.0` was never published. `v1.1.0` includes it.
-- The repository is now `monarsh/OpenWrt-RutOS-Netbird-LuCI-VuCI`. In the session
+- The repository is now `monarsh/OpenWrt-RutOS-RPi-Netbird-LuCI-VuCI`. In the session
   that did this work, only the old name `monarsh/netbird-openwrt` had access.
 - NetBird 0.86.0, package release 3, since 2026-12-28 (`v1.0.0` has 0.85.2, release 3).
   `luci-app-netbird` 1.0.0-1.
@@ -54,12 +54,28 @@ The workflow builds all sets, creates the tag and publishes the release.
 - `net/netbird/`: package, init script, patch, `netbird-run` and
   `netbird-wan.hotplug` (both also in the RutOS packages), `netbird-firewall.hotplug` (fw3 only).
 - `luci-app-netbird/`: LuCI page and its backend `/usr/libexec/netbird-luci`.
-- `deploy.sh`: installs the bundles on routers from the computer of the owner (SSH).
+- `deploy.sh`: installs the bundles on routers, and the official NetBird package on Raspberry Pi,
+  from the computer of the owner (SSH).
 - `build.sh`: downloads the official SDKs and builds the packages.
 - `rutos/`: packages for Teltonika RUTM and RUTX. `rutos/build.sh 7.27/rutm|7.27/rutx|7.26/rutm|7.26/rutx|7.23/rutx|7.19/rutm`
   builds one bundle without the Teltonika SDK.
   - `patches/`: only for RutOS. `netbird/`: init script, `netbird-connect`, `netbird-status`.
   - `vuci-app-netbird-api/`: Lua API. `vuci-app-netbird-ui/`: Vue page. `scripts/`: install scripts.
+
+## Changes in v1.1.1-beta.4
+
+1. New: `deploy.sh` supports Raspberry Pi OS, Debian and Ubuntu (`pi@address`, `sudo` without a
+   password question). It installs the official `.deb` with the NetBird version of the bundles.
+   It replaces a NetBird of the NetBird install script (only in `/usr/bin`), and never a newer version.
+   With systemd, the installation runs in its own unit, so it completes if NetBird stops.
+2. Fix: with `--free-space` on OpenWrt 25.12, the script first does a trial run of `apk`. Before, it
+   deleted the old NetBird also if `apk` then refused the new package.
+3. The repository has a new name: `OpenWrt-RutOS-RPi-Netbird-LuCI-VuCI`.
+
+Tested in virtual machines: Debian 12 (arm64) through the NetBird tunnel and with `dpkg` busy,
+Debian 13 (amd64), all four OpenWrt series, RUTM and RUTX 7.26. The 32-bit ARM program starts, but
+a 32-bit system was not tested. Not tested on a real Raspberry Pi. The packages of the routers
+have the same source as in `v1.1.1-beta.1`.
 
 ## Changes in v1.1.1-beta.3
 
