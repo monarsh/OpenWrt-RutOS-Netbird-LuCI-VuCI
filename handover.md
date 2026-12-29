@@ -3,7 +3,7 @@
 ## Current state
 
 - Version: `v1.1.0` (production), published on 2026-12-28 with the code of `v1.1.0-beta.2`.
-- Pre-release `v1.1.1-beta.1`: fixes for broken peer connections. Check the GitHub releases
+- Pre-releases `v1.1.1-beta.1` to `beta.3`: fixes for broken peer connections. Check the GitHub releases
   page for the actual state. The owner must confirm that the problem is gone.
 - Pre-release `v1.1.0-beta.1` (NetBird 0.86.0, Teltonika RUTM and RUTX) is published since
   2026-12-28, from commit `8ba4d6e`: 18 bundles and `SHA256SUMS`.
@@ -16,7 +16,7 @@
   that did this work, only the old name `monarsh/netbird-openwrt` had access.
 - NetBird 0.86.0, package release 3, since 2026-12-28 (`v1.0.0` has 0.85.2, release 3).
   `luci-app-netbird` 1.0.0-1.
-- 12 package sets: OpenWrt 19.07.5, 21.02.7, 23.05.6, 25.12.7 for
+- 15 package sets: OpenWrt 19.07.5, 21.02.7, 23.05.6, 25.12.2, 25.12.7 for
   `aarch64_generic`, `aarch64_cortex-a53`, `x86_64`.
 
 ## Rules from the owner
@@ -61,15 +61,26 @@ The workflow builds all sets, creates the tag and publishes the release.
   - `patches/`: only for RutOS. `netbird/`: init script, `netbird-connect`, `netbird-status`.
   - `vuci-app-netbird-api/`: Lua API. `vuci-app-netbird-ui/`: Vue page. `scripts/`: install scripts.
 
+## Changes in v1.1.1-beta.3
+
+1. New: package sets for OpenWrt 25.12.2 (21 bundles in total, 15 OpenWrt and 6 RutOS).
+2. Fix: `deploy.sh` now finds the bundle for ARM routers with OpenWrt 25.12. Before, it failed with
+   `no bundle for firmware '25.12.2', architecture 'aarch64'`. `apk --print-arch` shows only
+   `aarch64`; the full name is in `/etc/apk/arch`.
+3. New: `deploy.sh` accepts more than one key: `-i KEY1 -i KEY2`.
+4. `deploy.sh` prefers the bundle for the exact OpenWrt version of the router.
+
+Tested in virtual machines: OpenWrt 25.12.2 on ARM (armsr/armv8) and x86_64, upgrade from
+`v1.1.0`, connection, ping. The packages have the same source as in `v1.1.1-beta.1`.
+
 ## Changes in v1.1.1-beta.2
 
 1. Fix: `deploy.sh -i` with an RSA key now works on OpenWrt 19.07. Before, the login failed with
    `Permission denied (publickey)`, because new ssh versions disable the old RSA signature.
 2. With `-i`, `deploy.sh` uses only this key and not the other keys of the SSH agent.
 
-The packages are the same as in `v1.1.1-beta.1`. Open: on 2026-12-29 the owner got
-`Connection closed by ... port 5000` from 20 routers with `-i` and a `.pem` file. This message
-was not reproduced. The output of `ssh -v` is necessary.
+The packages are the same as in `v1.1.1-beta.1`. The message `Connection closed by ... port 5000`
+of the owner was a wrong port: a web server uses it. SSH uses another port there.
 
 ## Changes in v1.1.1-beta.1
 

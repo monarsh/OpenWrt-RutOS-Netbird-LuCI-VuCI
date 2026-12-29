@@ -11,7 +11,7 @@ usage() {
 Usage: deploy.sh [options] [user@]router[:port] ...
 
   -f FILE         read routers from FILE, one in each line (# starts a comment)
-  -i KEY          SSH key file
+  -i KEY          SSH key file. Repeat -i for more keys: -i KEY1 -i KEY2
   -d DIR          folder with bundles (default: bundles/ next to this script)
   -v VERSION      download this release, for example v1.1.0
       --download  download the newest production release
@@ -28,7 +28,7 @@ E
 
 die() { echo "deploy.sh: $*" >&2; exit 2; }
 
-FILE='' KEY='' DIR=$HERE/bundles VERSION='' DOWNLOAD=0 FREE=0 FORCE=0 DRY=0 TARGETS=''
+FILE='' KEYS='' DIR=$HERE/bundles VERSION='' DOWNLOAD=0 FREE=0 FORCE=0 DRY=0 TARGETS=''
 
 add_target() {
 	case $1 in
@@ -43,7 +43,11 @@ while [ $# -gt 0 ]; do
 		[ $# -ge 2 ] || die "$1 needs a value"
 		case $1 in
 		-f) FILE=$2 ;;
-		-i) KEY=$2 ;;
+		-i)
+			[ -f "$2" ] && [ -r "$2" ] || die "cannot read the key $2"
+			KEYS="$KEYS$2
+"
+			;;
 		-d) DIR=$2 ;;
 		-v) VERSION=$2 DOWNLOAD=1 ;;
 		esac
@@ -69,7 +73,6 @@ if [ -n "$FILE" ]; then
 	done < "$FILE"
 fi
 [ -n "$TARGETS" ] || { usage >&2; exit 2; }
-[ -z "$KEY" ] || [ -r "$KEY" ] || die "cannot read $KEY"
 case $VERSION in *[!A-Za-z0-9.-]*) die "wrong version: $VERSION" ;; esac
 command -v ssh >/dev/null || die "ssh is missing"
 
@@ -81,11 +84,20 @@ HOST='' PORT=''
 # OpenWrt 19.07 has only an ssh-rsa host key, and accepts an RSA login key only
 # with the old ssh-rsa signature. New ssh versions disable both. ssh uses them
 # only if the router supports nothing newer.
+# ssh tries the keys of -i in their order, and no other keys.
 remote() {
+	command=$1
+	set --
+	while IFS= read -r key; do
+		[ -z "$key" ] || set -- "$@" -i "$key"
+	done <<E
+$KEYS
+E
+	[ $# = 0 ] || set -- -o IdentitiesOnly=yes "$@"
 	ssh -o ControlMaster=auto -o ControlPath="$TMP/%C" -o ControlPersist=60 \
 		-o ConnectTimeout=15 -o ServerAliveInterval=10 -o ServerAliveCountMax=6 \
 		-o HostKeyAlgorithms=+ssh-rsa -o PubkeyAcceptedKeyTypes=+ssh-rsa \
-		${KEY:+-o IdentitiesOnly=yes -i "$KEY"} ${PORT:+-p "$PORT"} "$HOST" "$RPATH $1"
+		"$@" ${PORT:+-p "$PORT"} "$HOST" "$RPATH $command"
 }
 # RutOS has the programs in /usr/local. The PATH of an SSH command has not.
 RPATH='export PATH=/usr/local/usr/sbin:/usr/local/usr/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin;'
@@ -119,7 +131,8 @@ RUT*_R_*) echo "system=rutos"; echo "firmware=$v"; space=/usr/local ;;
 	echo "system=openwrt"; echo "firmware=$DISTRIB_RELEASE"; space=/usr ;;
 esac
 if command -v apk >/dev/null; then
-	echo "manager=apk"; echo "archs=$(apk --print-arch)"
+	# "apk --print-arch" shows only "aarch64". This file has the full name.
+	echo "manager=apk"; echo "archs=$(cat /etc/apk/arch 2>/dev/null | tr "\n" " ")"
 	echo "installed=$(apk list -I netbird 2>/dev/null | sed -n "s/^netbird-\([0-9][^ ]*\) .*/\1/p")"
 elif command -v opkg >/dev/null; then
 	echo "manager=opkg"; echo "archs=$(opkg print-architecture | sort -n -k 3 | cut -d " " -f 2 | tr "\n" " ")"
@@ -192,9 +205,10 @@ export FREE OLD OPKG SYSTEM
 value() { sed -n "s/^$1=//p" "$TMP/probe" | head -n 1; }
 
 # Prints the newest name of a list. The name has the NetBird version and release.
+# If two are equal, it prefers the bundle for the exact OpenWrt version ($fw).
 newest() {
-	awk '{ n = $0; sub(/.*\//, "", n); split(n, a, "-"); split(a[2], v, ".")
-		k = sprintf("%05d%05d%05d%05d", v[1], v[2], v[3], a[3])
+	awk -v fw="-openwrt-$fw-" '{ n = $0; sub(/.*\//, "", n); split(n, a, "-"); split(a[2], v, ".")
+		k = sprintf("%05d%05d%05d%05d%d", v[1], v[2], v[3], a[3], index(n, fw) > 0)
 		if (k >= best) { best = k; name = $0 } } END { if (name) print name }'
 }
 

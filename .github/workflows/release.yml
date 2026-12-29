@@ -53,7 +53,7 @@ jobs:
     runs-on: ubuntu-24.04
     strategy:
       matrix:
-        release: [19.07.5, 21.02.7, 23.05.6, 25.12.7]
+        release: [19.07.5, 21.02.7, 23.05.6, 25.12.2, 25.12.7]
         arch: [aarch64_generic, aarch64_cortex-a53, x86_64]
     steps:
       - uses: actions/checkout@v4
@@ -120,7 +120,7 @@ jobs:
           RUTOS: ${{ needs.notes.outputs.rutos }}
         run: |
           cd files
-          [ "$(ls *.tar.gz | wc -l)" = $((12 + 6 * RUTOS)) ]
+          [ "$(ls *.tar.gz | wc -l)" = $((15 + 6 * RUTOS)) ]
           # Commits before v1.1.0-beta.2 have no deploy.sh.
           set -- *.tar.gz
           [ ! -e deploy.sh ] || set -- "$@" deploy.sh

@@ -10,6 +10,7 @@ BASE=https://downloads.openwrt.org/releases
 ALL="19.07.5/aarch64_generic 19.07.5/aarch64_cortex-a53 19.07.5/x86_64
 21.02.7/aarch64_generic 21.02.7/aarch64_cortex-a53 21.02.7/x86_64
 23.05.6/aarch64_generic 23.05.6/aarch64_cortex-a53 23.05.6/x86_64
+25.12.2/aarch64_generic 25.12.2/aarch64_cortex-a53 25.12.2/x86_64
 25.12.7/aarch64_generic 25.12.7/aarch64_cortex-a53 25.12.7/x86_64"
 
 target() {

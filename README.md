@@ -8,7 +8,7 @@
 | CreatLentem CLT-R30B1 (112M) | `aarch64_cortex-a53` |
 | x86_64 | `x86_64` |
 
-OpenWrt releases: 19.07.5, 21.02.7, 23.05.6, 25.12.7.
+OpenWrt releases: 19.07.5, 21.02.7, 23.05.6, 25.12.2, 25.12.7.
 
 Get the bundle for your release and architecture from the GitHub releases page.
 On the router, `opkg print-architecture` or `apk --print-arch` shows the architecture.
@@ -97,7 +97,7 @@ For many routers, write one address in each line of a file, for example `root@10
 
 The script uses the bundles in `bundles/` next to it. Without them, it downloads the newest
 production release and checks the checksum. `-v v1.1.0-beta.2` selects a release.
-`-i KEY` selects an SSH key. Without a key, `ssh` asks for the password of each router.
+`-i KEY` selects an SSH key. For more keys, repeat it: `-i KEY1 -i KEY2`. Without a key, `ssh` asks for the password of each router.
 
 - The script does one router at a time and shows all results at the end.
 - It stops for a router with no matching bundle or too little space, and continues with the next.
