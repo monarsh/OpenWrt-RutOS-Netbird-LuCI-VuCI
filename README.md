@@ -27,6 +27,8 @@ OpenWrt 19.07, 21.02, 23.05:
 FriendlyElec firmware can show `Cannot satisfy the following dependencies: kmod-ipt-nat6`.
 Its kernel contains this module, but `opkg` does not know it. If the next lines show
 `Configuring netbird`, the installation is complete. `ip6tables -t nat -L` must show no error.
+If `opkg` stops with `Cannot install package netbird`, use `deploy.sh`. It checks this function
+and then installs NetBird. By hand: `opkg install --force-depends ./netbird_*.ipk`.
 
 OpenWrt 25.12:
 

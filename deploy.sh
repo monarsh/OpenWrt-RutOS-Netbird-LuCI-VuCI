@@ -207,15 +207,42 @@ install() {
 	if command -v apk >/dev/null; then
 		apk add --allow-untrusted $1 ./*.apk
 	else
-		opkg install $OPKG ./*.ipk
+		opkg install $OPKG $FORCE_DEPENDS ./*.ipk > $D/opkg 2>&1; r=$?
+		cat $D/opkg
+		return $r
 	fi
 }
+# Some firmware (FriendlyElec) has a module in its kernel, and opkg does not know
+# it. True if opkg misses only modules of this type, and their functions work.
+builtin_modules() {
+	[ -s $D/opkg ] || return 1
+	missing=$(sed -n "/Cannot satisfy the following dep/,/opkg_install_cmd/s/^ \*[[:space:]]*\([a-z0-9][^[:space:]]*\)[[:space:]]*$/\1/p" $D/opkg)
+	[ -n "$missing" ] || return 1
+	for m in $missing; do
+		case $m in
+		kmod-ipt-nat6) ip6tables -t nat -nL >/dev/null 2>&1 || return 1 ;;
+		kmod-ipt-raw6) ip6tables -t raw -nL >/dev/null 2>&1 || return 1 ;;
+		*) return 1 ;;
+		esac
+	done
+	echo "The kernel contains: $missing"
+}
+# The same installation without the check for these modules.
+install_builtin() { builtin_modules && FORCE_DEPENDS=--force-depends && install; }
 update() { if command -v apk >/dev/null; then apk update; else opkg update; fi; }
-# Do not delete the old program if apk will refuse the new package.
-try() { apk add --simulate --allow-untrusted $1 ./*.apk; }
-if [ "$FREE" = 1 ] && command -v apk >/dev/null && ! try --no-network; then
+# Do not delete the old program if the package manager will refuse the new one.
+try() {
+	if command -v apk >/dev/null; then
+		apk add --simulate --allow-untrusted $1 ./*.apk
+	else
+		opkg install --noaction ./*.ipk > $D/opkg 2>&1; r=$?
+		cat $D/opkg
+		return $r
+	fi
+}
+if [ "$FREE" = 1 ] && ! try --no-network; then
 	update
-	if ! try; then echo 1 > $D/rc.tmp; mv $D/rc.tmp $D/rc; exit 1; fi
+	if ! try && ! builtin_modules; then echo 1 > $D/rc.tmp; mv $D/rc.tmp $D/rc; exit 1; fi
 fi
 if [ "$FREE" = 1 ]; then
 	/etc/init.d/netbird stop
@@ -241,10 +268,10 @@ debian() {
 if [ "$SYSTEM" = debian ]; then
 	debian
 elif [ -n "$OLD" ]; then
-	install --no-network || { update; install; }
+	install --no-network || { update; install; } || install_builtin
 else
 	[ "$SYSTEM" = rutos ] || update
-	install
+	install || install_builtin
 fi
 echo $? > $D/rc.tmp
 mv $D/rc.tmp $D/rc

@@ -3,7 +3,7 @@
 ## Current state
 
 - Version: `v1.1.0` (production), published on 2026-12-28 with the code of `v1.1.0-beta.2`.
-- Pre-releases `v1.1.1-beta.1` to `beta.4`: fixes for broken peer connections. Check the GitHub releases
+- Pre-releases `v1.1.1-beta.1` to `beta.5`: fixes for broken peer connections. Check the GitHub releases
   page for the actual state. The owner must confirm that the problem is gone.
 - Pre-release `v1.1.0-beta.1` (NetBird 0.86.0, Teltonika RUTM and RUTX) is published since
   2026-12-28, from commit `8ba4d6e`: 18 bundles and `SHA256SUMS`.
@@ -61,6 +61,18 @@ The workflow builds all sets, creates the tag and publishes the release.
   builds one bundle without the Teltonika SDK.
   - `patches/`: only for RutOS. `netbird/`: init script, `netbird-connect`, `netbird-status`.
   - `vuci-app-netbird-api/`: Lua API. `vuci-app-netbird-ui/`: Vue page. `scripts/`: install scripts.
+
+## Changes in v1.1.1-beta.5
+
+1. Fix: `deploy.sh` now upgrades routers with FriendlyElec firmware 19.07.5. Before, `opkg` stopped
+   with `Cannot satisfy the following dependencies for netbird: kmod-ipt-nat6`, and the old NetBird
+   continued to run. If `opkg` misses only `kmod-ipt-nat6` or `kmod-ipt-raw6`, and `ip6tables` can
+   use the table, the script installs with `--force-depends`. Other missing packages still stop it.
+2. Fix: `--free-space` now does a trial run also with `opkg` before it deletes the old NetBird.
+
+The error was reproduced on 19.07.5 (x86_64), with the module removed from the `opkg` list. Tested
+in virtual machines with 19.07, 21.02, 23.05, 25.12, RUTM 7.26 and RUTX 7.26. The packages have the
+same source as in `v1.1.1-beta.1`. The owner used `beta.4` on two Raspberry Pi 5: both connected.
 
 ## Changes in v1.1.1-beta.4
 
