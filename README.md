@@ -98,7 +98,7 @@ For many routers, write one address in each line of a file, for example `root@10
     sh deploy.sh -f routers.txt
 
 The script uses the bundles in `bundles/` next to it. Without them, it downloads the newest
-production release and checks the checksum. `-v v1.1.0-beta.2` selects a release.
+production release and checks the checksum. `-v v1.1.1` selects a release.
 `-i KEY` selects an SSH key. For more keys, repeat it: `-i KEY1 -i KEY2`. Without a key, `ssh` asks for the password of each router.
 
 - The script does one router at a time and shows all results at the end.

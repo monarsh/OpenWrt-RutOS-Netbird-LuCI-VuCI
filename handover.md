@@ -2,9 +2,11 @@
 
 ## Current state
 
-- Version: `v1.1.0` (production), published on 2026-12-28 with the code of `v1.1.0-beta.2`.
-- Pre-releases `v1.1.1-beta.1` to `beta.5`: fixes for broken peer connections. Check the GitHub releases
-  page for the actual state. The owner must confirm that the problem is gone.
+- Version: `v1.1.1` (production), requested by the owner on 2026-12-29 with the code of
+  `v1.1.1-beta.5`. Check the GitHub releases page for the actual state.
+- `v1.1.1` concludes `v1.1.1-beta.1` to `beta.5`. The owner did not confirm yet that the broken
+  peer connections are gone.
+- `v1.1.0` (production) was published on 2026-12-28 with the code of `v1.1.0-beta.2`.
 - Pre-release `v1.1.0-beta.1` (NetBird 0.86.0, Teltonika RUTM and RUTX) is published since
   2026-12-28, from commit `8ba4d6e`: 18 bundles and `SHA256SUMS`.
 - Pre-release `v1.1.0-beta.2` is published since 2026-12-28, from commit `85bb472`. It adds
@@ -249,7 +251,7 @@ These changes are in `v1.0.0`.
 - One RUTX 7.23.7 test showed Enable = off after the page API reported success. Eleven
   repeats and a new full test passed. The cause is not known.
 - The owner must test `v1.1.0-beta.1` on a real RUTM and a real RUTX.
-- The owner must test `v1.1.1-beta.1` on the OpenWrt routers with the broken connections.
+- The owner must test `v1.1.1` on the OpenWrt routers with the broken connections.
 - Exit node with mwan3 is not tested. mwan3 can change the mark, which can cause
   a routing loop.
 - Official OpenWrt has no R2S image for 19.07, and R5S and CLT-R30B1 images only

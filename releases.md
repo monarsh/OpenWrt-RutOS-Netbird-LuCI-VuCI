@@ -1,5 +1,38 @@
 # Production releases
 
+## v1.1.1
+
+NetBird 0.86.0 (package release 3) and `luci-app-netbird` 1.0.0-1.
+It concludes `v1.1.1-beta.1` to `v1.1.1-beta.5`.
+
+**Packages**
+
+- New: OpenWrt 25.12.2. The other OpenWrt and RutOS versions are the same as in `v1.1.0`.
+
+**Fixes for broken peer connections**
+
+- With two WANs (mwan3), NetBird moves to the other WAN if the internet of one WAN stops and its
+  link stays up. Before, it stayed on the dead WAN. Other connections of the dead WAN also reset.
+- On OpenWrt 19.07 and 21.02, a firewall restart no longer removes the NetBird rules permanently.
+  NetBird restarts, and traffic returns in about 15 seconds.
+
+**Deploy script (`deploy.sh`)**
+
+- New: it installs and upgrades NetBird on Raspberry Pi OS, Debian and Ubuntu, for example `pi@10.0.0.40`.
+- New: more than one SSH key: `-i KEY1 -i KEY2`.
+- Fix: it finds the bundle for ARM routers with OpenWrt 25.12.
+- Fix: it logs in to OpenWrt 19.07 with an RSA key.
+- Fix: it upgrades FriendlyElec firmware 19.07.5. Before, it stopped with
+  `Cannot satisfy the following dependencies for netbird: kmod-ipt-nat6`.
+- Fix: `--free-space` does a trial run before it deletes the old NetBird.
+
+**Known limits**
+
+- The fixes passed in virtual machines. It is not confirmed that they solve all broken connections
+  on real routers. It is not known if the WAN fix works with the kernel of Teltonika.
+- The deploy script upgraded two Raspberry Pi 5. 32-bit Raspberry Pi systems are not tested.
+- The other limits of `v1.1.0` still apply.
+
 ## v1.1.0
 
 First published production release. NetBird 0.86.0 (package release 2) and `luci-app-netbird` 1.0.0-1.
