@@ -78,12 +78,14 @@ TMP=$(mktemp -d /tmp/nbdeploy.XXXXXX) || exit 2
 HOST='' PORT=''
 
 # One SSH connection for each router, so ssh asks for a password one time only.
-# OpenWrt 19.07 has only an ssh-rsa host key.
+# OpenWrt 19.07 has only an ssh-rsa host key, and accepts an RSA login key only
+# with the old ssh-rsa signature. New ssh versions disable both. ssh uses them
+# only if the router supports nothing newer.
 remote() {
 	ssh -o ControlMaster=auto -o ControlPath="$TMP/%C" -o ControlPersist=60 \
 		-o ConnectTimeout=15 -o ServerAliveInterval=10 -o ServerAliveCountMax=6 \
-		-o HostKeyAlgorithms=+ssh-rsa \
-		${KEY:+-i "$KEY"} ${PORT:+-p "$PORT"} "$HOST" "$RPATH $1"
+		-o HostKeyAlgorithms=+ssh-rsa -o PubkeyAcceptedKeyTypes=+ssh-rsa \
+		${KEY:+-o IdentitiesOnly=yes -i "$KEY"} ${PORT:+-p "$PORT"} "$HOST" "$RPATH $1"
 }
 # RutOS has the programs in /usr/local. The PATH of an SSH command has not.
 RPATH='export PATH=/usr/local/usr/sbin:/usr/local/usr/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin;'
@@ -257,7 +259,7 @@ deploy() {
 	HOST=$(echo "$HOST" | tr -d '[]')
 	case $HOST in *@*) ;; *) HOST=root@$HOST ;; esac
 
-	remote "$PROBE" < /dev/null > "$TMP/probe" || { WHY="SSH connection failed"; return 1; }
+	remote "$PROBE" < /dev/null > "$TMP/probe" || { WHY="SSH connection failed. Test: ssh -v ${PORT:+-p $PORT }$HOST"; return 1; }
 	[ "$(value end)" = 1 ] || { WHY="cannot read the router data"; return 1; }
 	[ "$(value uid)" = 0 ] || { WHY="log in as root"; return 1; }
 	old=$(value installed)

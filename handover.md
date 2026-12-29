@@ -61,6 +61,16 @@ The workflow builds all sets, creates the tag and publishes the release.
   - `patches/`: only for RutOS. `netbird/`: init script, `netbird-connect`, `netbird-status`.
   - `vuci-app-netbird-api/`: Lua API. `vuci-app-netbird-ui/`: Vue page. `scripts/`: install scripts.
 
+## Changes in v1.1.1-beta.2
+
+1. Fix: `deploy.sh -i` with an RSA key now works on OpenWrt 19.07. Before, the login failed with
+   `Permission denied (publickey)`, because new ssh versions disable the old RSA signature.
+2. With `-i`, `deploy.sh` uses only this key and not the other keys of the SSH agent.
+
+The packages are the same as in `v1.1.1-beta.1`. Open: on 2026-12-29 the owner got
+`Connection closed by ... port 5000` from 20 routers with `-i` and a `.pem` file. This message
+was not reproduced. The output of `ssh -v` is necessary.
+
 ## Changes in v1.1.1-beta.1
 
 The owner reported on 2026-12-28: on OpenWrt, the connection to peers sometimes breaks until
